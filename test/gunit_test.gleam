@@ -12,6 +12,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cong Phap <tinhza2000@gmail.com>
 
+import gleam/dynamic
+import gleam/dynamic/decode
 import gleam/float
 import gleeunit
 import gleeunit/should
@@ -23,6 +25,7 @@ import gunit/force
 import gunit/frequency
 import gunit/inertia
 import gunit/length
+import gunit/linear_mass_density
 import gunit/mass
 import gunit/moment
 import gunit/pressure
@@ -918,4 +921,38 @@ pub fn frequency_subtract_test() {
   |> frequency.hz_value
   |> close(3.0)
   |> should.be_true
+}
+
+// reason: this family accepts checked source values, including fractional kg/m.
+pub fn linear_mass_density_value_test() {
+  let assert Ok(zero) = linear_mass_density.kg_per_meter(0.0)
+  linear_mass_density.value(zero) |> should.equal(0.0)
+  let assert Ok(quantity) = linear_mass_density.kg_per_meter(18.375)
+  linear_mass_density.value(quantity) |> should.equal(18.375)
+  let decoder = linear_mass_density.decoder()
+  decode.run(dynamic.float(0.0), decoder) |> should.equal(Ok(zero))
+  decode.run(dynamic.float(18.375), decoder) |> should.equal(Ok(quantity))
+}
+
+// reason: neither a negative value nor a numeric string is a valid wire quantity.
+pub fn linear_mass_density_refusal_test() {
+  linear_mass_density.kg_per_meter(-1.0)
+  |> should.equal(Error(linear_mass_density.Negative))
+  let decoder = linear_mass_density.decoder()
+  let assert Error(_) = decode.run(dynamic.float(-1.0), decoder)
+  let assert Error(_) = decode.run(dynamic.string("18.375"), decoder)
+  Nil
+}
+
+// reason: BEAM arithmetic raises on overflow before the constructor can check it.
+@target(javascript)
+pub fn linear_mass_density_nonfinite_test() {
+  let infinity = 1.7976931348623157e308 *. 2.0
+  linear_mass_density.kg_per_meter(infinity)
+  |> should.equal(Error(linear_mass_density.NonFinite))
+  linear_mass_density.kg_per_meter(infinity -. infinity)
+  |> should.equal(Error(linear_mass_density.NonFinite))
+  let assert Error(_) =
+    decode.run(dynamic.float(infinity), linear_mass_density.decoder())
+  Nil
 }

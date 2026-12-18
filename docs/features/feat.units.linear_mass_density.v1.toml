@@ -1,0 +1,19 @@
+schema_version = 1
+id = "feat.units.linear_mass_density.v1"
+name = "Linear mass density"
+status = "completed"
+intensity = "light"
+intent = "Keeps mass per unit length distinct from total mass and mass per unit volume."
+consequence_of_change = "Treating kg/m as kg or kg/m³ can silently misstate a member's mass."
+inputs = ["A Float in kilograms per meter or a dynamic value at the decoding boundary."]
+outputs = ["An opaque KgPerMeter or a typed refusal."]
+acceptance = [
+  "The Gleam module matches the linear_mass_density output of the Rust unit generator byte for byte.",
+  "The constructor and decoder preserve zero and positive fractions in kg/m.",
+  "The constructor rejects negative and nonfinite inputs. The decoder rejects negative numbers and text.",
+]
+non_goals = ["Other unit labels, material lookup, cross-quantity arithmetic and mass calculations."]
+failure = "The constructor returns Negative or NonFinite. The decoder reports a decoding failure without supplying a quantity."
+brands = ["KgPerMeter"]
+producer_sha256 = "6748ee6d543f1fe3daf231ac724875f6129e7548c02a47d5a9ee773824780c9d"
+golden_tests = ["linear_mass_density_value_test", "linear_mass_density_refusal_test", "linear_mass_density_nonfinite_test"]
