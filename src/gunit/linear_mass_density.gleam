@@ -1,6 +1,7 @@
 //// Generated from Rust unit declarations. Do not edit.
 
 import gleam/dynamic/decode
+import gleam/int
 
 /// Finite nonnegative kg_per_meter quantity; fractions are permitted.
 pub opaque type KgPerMeter {
@@ -31,7 +32,8 @@ pub fn value(quantity: KgPerMeter) -> Float {
 
 /// Decode a kg_per_meter number through the same checked constructor.
 pub fn decoder() -> decode.Decoder(KgPerMeter) {
-  use input <- decode.then(decode.float)
+  let integer = decode.map(decode.int, int.to_float)
+  use input <- decode.then(decode.one_of(decode.float, or: [integer]))
   case kg_per_meter(input) {
     Ok(quantity) -> decode.success(quantity)
     Error(_) ->

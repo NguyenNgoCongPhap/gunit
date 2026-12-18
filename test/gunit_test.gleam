@@ -930,6 +930,9 @@ pub fn linear_mass_density_value_test() {
   let assert Ok(quantity) = linear_mass_density.kg_per_meter(18.375)
   linear_mass_density.value(quantity) |> should.equal(18.375)
   let decoder = linear_mass_density.decoder()
+  decode.run(dynamic.int(0), decoder) |> should.equal(Ok(zero))
+  let assert Ok(whole) = linear_mass_density.kg_per_meter(18.0)
+  decode.run(dynamic.int(18), decoder) |> should.equal(Ok(whole))
   decode.run(dynamic.float(0.0), decoder) |> should.equal(Ok(zero))
   decode.run(dynamic.float(18.375), decoder) |> should.equal(Ok(quantity))
 }
@@ -939,6 +942,7 @@ pub fn linear_mass_density_refusal_test() {
   linear_mass_density.kg_per_meter(-1.0)
   |> should.equal(Error(linear_mass_density.Negative))
   let decoder = linear_mass_density.decoder()
+  let assert Error(_) = decode.run(dynamic.int(-1), decoder)
   let assert Error(_) = decode.run(dynamic.float(-1.0), decoder)
   let assert Error(_) = decode.run(dynamic.string("18.375"), decoder)
   Nil

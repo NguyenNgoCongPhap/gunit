@@ -9,11 +9,11 @@ inputs = ["A Float in kilograms per meter or a dynamic value at the decoding bou
 outputs = ["An opaque KgPerMeter or a typed refusal."]
 acceptance = [
   "The Gleam module matches the linear_mass_density output of the Rust unit generator byte for byte.",
-  "The constructor and decoder preserve zero and positive fractions in kg/m.",
+  "The constructor and decoder preserve zero and positive fractions in kg/m. The decoder also accepts whole numbers.",
   "The constructor rejects negative and nonfinite inputs. The decoder rejects negative numbers and text.",
 ]
 non_goals = ["Other unit labels, material lookup, cross-quantity arithmetic and mass calculations."]
 failure = "The constructor returns Negative or NonFinite. The decoder reports a decoding failure without supplying a quantity."
 brands = ["KgPerMeter"]
-producer_sha256 = "6748ee6d543f1fe3daf231ac724875f6129e7548c02a47d5a9ee773824780c9d"
+producer_sha256 = "8420dbaa39095838e3b6610afa3c2e601c16ec6aab640c2a2ad1778252dc6741"
 golden_tests = ["linear_mass_density_value_test", "linear_mass_density_refusal_test", "linear_mass_density_nonfinite_test"]
