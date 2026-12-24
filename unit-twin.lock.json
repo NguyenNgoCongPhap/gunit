@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "https://github.com/NguyenNgoCongPhap/struct-core.git",
   "branch": "main",
-  "commit": "80b04392a12ad2098f093f6b9b2a1da4d304f1f0",
+  "commit": "3959e765147213fb74f5a8e2800c94dd8c5b6b84",
   "artifacts": [
     {
       "source": "docs/generated/unit-twins/gleam/information_size.gleam",

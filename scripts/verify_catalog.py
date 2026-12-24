@@ -47,6 +47,8 @@ CALC_REQUIRED = ("units", "factors", "golden_tests", "provenance")
 STATUSES = {"pending", "in-progress", "completed", "deprecated", "superseded"}
 # A retired ID is never reused or deleted, so it outlives the module it described.
 RETIRED = {"deprecated", "superseded"}
+SHORT_EXCERPT_CHARS = 60
+EXCERPT_CHARS = 70
 
 
 def source_factors(lines: list[str], module: str) -> dict[int, tuple[str, str]]:
@@ -130,7 +132,7 @@ def factor_problem(claim: str, inventory: SourceInventory, claims: Claims) -> st
     claims.documented += 1
     citation = CITATION.search(claim)
     if citation is None:
-        return f"factor has no file:line citation: {claim[:60]}"
+        return f"factor has no file:line citation: {claim[:SHORT_EXCERPT_CHARS]}"
     relative, number = citation.group(1), int(citation.group(2))
     if relative not in inventory.lines:
         return f"citation names a missing file: {relative}"
@@ -141,7 +143,7 @@ def factor_problem(claim: str, inventory: SourceInventory, claims: Claims) -> st
     name, value = inventory.factors[(relative, number)]
     claims.factors[name] += 1
     if not claims_value(claim, value):
-        return f"{name} is {value}, which the claim does not state: {claim[:70]}"
+        return f"{name} is {value}, which the claim does not state: {claim[:EXCERPT_CHARS]}"
     claims.resolved += 1
     return ""
 
