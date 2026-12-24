@@ -12,7 +12,6 @@ from process_tools import GateToolError, display, run
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMANDS = [
-    [sys.executable, "scripts/unit_twin.py", "--check"],
     ["gleam", "test"],
     ["gleam", "format", "--check", "src", "test"],
     [sys.executable, "scripts/verify_catalog.py"],

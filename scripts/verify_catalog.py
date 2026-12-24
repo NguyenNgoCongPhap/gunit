@@ -25,6 +25,7 @@ Run: python3 scripts/verify_catalog.py
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 import tomllib
@@ -84,6 +85,19 @@ def claims_value(claim: str, value: str) -> bool:
         if normalize(token).rstrip(".") == wanted.rstrip("."):
             return True
     return False
+
+
+# reason: an opaque name can survive an accidental edit to a generated decoder.
+def check_generated_twin(family: str, entry: dict[str, object]) -> list[str]:
+    path = REPO / "src" / "gunit" / f"{family}.gleam"
+    if not path.is_file():
+        return []
+    source = path.read_bytes()
+    expected = entry.get("producer_sha256")
+    if source.startswith(b"//// Generated from Rust unit declarations.") or "producer_sha256" in entry:
+        if hashlib.sha256(source).hexdigest() != expected:
+            return [f"{family}.gleam differs from its recorded Rust output or lacks producer_sha256"]
+    return []
 
 
 @dataclass
@@ -164,6 +178,7 @@ def entry_problems(
         problems.append(f"filename {path.stem!r} names no family module")
     else:
         claims.families.add(family.group(1))
+        problems.extend(check_generated_twin(family.group(1), entry))
         if family.group(1) not in inventory.families and status not in RETIRED:
             problems.append(f"entry describes missing src/gunit/{family.group(1)}.gleam")
     if entry.get("intensity") == "calc":
