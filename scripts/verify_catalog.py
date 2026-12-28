@@ -93,10 +93,10 @@ def check_generated_twin(family: str, entry: dict[str, object]) -> list[str]:
     if not path.is_file():
         return []
     source = path.read_bytes()
-    expected = entry.get("producer_sha256")
-    if source.startswith(b"//// Generated from Rust unit declarations.") or "producer_sha256" in entry:
-        if hashlib.sha256(source).hexdigest() != expected:
-            return [f"{family}.gleam differs from its recorded Rust output or lacks producer_sha256"]
+    generated = source.startswith(b"//// Generated from Rust unit declarations.")
+    matches = hashlib.sha256(source).hexdigest() == entry.get("producer_sha256")
+    if (generated or "producer_sha256" in entry) and not matches:
+        return [f"{family}.gleam differs from its recorded Rust output or lacks producer_sha256"]
     return []
 
 

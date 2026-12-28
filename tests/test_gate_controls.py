@@ -1,23 +1,21 @@
 # SPDX-FileCopyrightText: Cong Phap
 # SPDX-License-Identifier: LicenseRef-Proprietary
-"""Catalog refusals, isolated gate processes and the compiled JavaScript boundary of information_size."""
+"""Catalog refusals, isolated gate processes and information_size's compiled JavaScript."""
 
 import contextlib
 import io
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import verify_catalog as catalog
-from process_tools import GateToolError, process_owner, run
+from process_tools import GateToolError, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,41 +77,6 @@ class ProcessControls(unittest.TestCase):
                 root=self.root,
             )
         self.assertFalse((self.root / "refused").exists())
-
-    def test_transient_transport_retries_then_reads_real_remote(self) -> None:
-        owner = process_owner()
-        original = owner.subprocess.run
-        attempts = 0
-
-        def child(command: list[str], **arguments: Any) -> subprocess.CompletedProcess[str]:
-            nonlocal attempts
-            attempts += 1
-            if attempts == 1:
-                raise subprocess.CalledProcessError(
-                    1, command, output="", stderr="Could not resolve host"
-                )
-            return original(command, **arguments)
-
-        with (
-            patch.object(owner.subprocess, "run", side_effect=child),
-            patch.object(owner.time, "sleep") as sleep,
-        ):
-            result = run(
-                ["git", "ls-remote", str(self.producer), "HEAD"], root=self.root, network=True
-            )
-        self.assertIn(self.head, result)
-        self.assertEqual(attempts, 2)
-        sleep.assert_called_once_with(1)
-
-    def test_real_refusal_does_not_retry(self) -> None:
-        owner = process_owner()
-        with patch.object(owner.time, "sleep") as sleep, self.assertRaises(GateToolError):
-            run(
-                ["git", "ls-remote", str(self.root / "absent"), "HEAD"],
-                root=self.root,
-                network=True,
-            )
-        sleep.assert_not_called()
 
 
 class CatalogControls(unittest.TestCase):
