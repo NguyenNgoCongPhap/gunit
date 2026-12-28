@@ -10,6 +10,7 @@
 ////   import gunit/mass       // Gram, Kilogram, Tonne
 ////   import gunit/angle      // Radian, Degree
 ////   import gunit/density    // KgPerMCubed, KgPerMmCubed, TonPerMCubed
+////   import gunit/linear_mass_density  // KgPerMeter
 ////   import gunit/time       // Second, Millisecond
 ////   import gunit/inertia    // Mm4
 ////   import gunit/frequency  // Hz

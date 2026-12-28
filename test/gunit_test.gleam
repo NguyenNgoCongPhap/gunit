@@ -10,8 +10,10 @@
 //// code fails right here.
 
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Cong Phap <tinhza2000@gmail.com>
+// Copyright (c) 2026 Cong Phap <phapnnc@daidung.vn>
 
+import gleam/dynamic
+import gleam/dynamic/decode
 import gleam/float
 import gleeunit
 import gleeunit/should
@@ -22,7 +24,9 @@ import gunit/dimensionless
 import gunit/force
 import gunit/frequency
 import gunit/inertia
+import gunit/information_size
 import gunit/length
+import gunit/linear_mass_density
 import gunit/mass
 import gunit/moment
 import gunit/pressure
@@ -31,6 +35,85 @@ import gunit/time
 
 pub fn main() {
   gleeunit.main()
+}
+
+pub fn information_size_byte_base_test() {
+  let assert Ok(quantity) = information_size.bytes(0.25)
+  quantity |> information_size.value |> should.equal(0.25)
+  let assert Ok(converted) = information_size.from_bytes(0.25)
+  converted |> information_size.to_bytes |> should.equal(0.25)
+}
+
+pub fn information_size_binary_forward_test() {
+  let assert Ok(kibibyte) = information_size.from_kibibytes(1.0)
+  kibibyte |> information_size.to_bytes |> should.equal(1024.0)
+  let assert Ok(mebibyte) = information_size.from_mebibytes(1.0)
+  mebibyte |> information_size.to_bytes |> should.equal(1_048_576.0)
+  let assert Ok(gibibyte) = information_size.from_gibibytes(1.0)
+  gibibyte |> information_size.to_bytes |> should.equal(1_073_741_824.0)
+  let assert Ok(tebibyte) = information_size.from_tebibytes(1.0)
+  tebibyte |> information_size.to_bytes |> should.equal(1_099_511_627_776.0)
+}
+
+pub fn information_size_binary_inverse_test() {
+  let assert Ok(quantity) = information_size.from_bytes(1_099_511_627_776.0)
+  quantity |> information_size.to_kibibytes |> should.equal(1_073_741_824.0)
+  quantity |> information_size.to_mebibytes |> should.equal(1_048_576.0)
+  quantity |> information_size.to_gibibytes |> should.equal(1024.0)
+  quantity |> information_size.to_tebibytes |> should.equal(1.0)
+}
+
+pub fn information_size_fractional_roundtrip_test() {
+  let assert Ok(quantity) = information_size.from_kibibytes(0.5)
+  quantity |> information_size.value |> should.equal(512.0)
+  quantity |> information_size.to_kibibytes |> should.equal(0.5)
+}
+
+pub fn information_size_zero_test() {
+  let assert Ok(quantity) = information_size.bytes(0.0)
+  quantity |> information_size.to_bytes |> should.equal(0.0)
+  quantity |> information_size.to_tebibytes |> should.equal(0.0)
+}
+
+pub fn information_size_negative_test() {
+  information_size.bytes(-1.0) |> should.equal(Error(information_size.Negative))
+  information_size.from_bytes(-1.0)
+  |> should.equal(Error(information_size.Negative))
+  information_size.from_kibibytes(-1.0)
+  |> should.equal(Error(information_size.Negative))
+  information_size.from_mebibytes(-1.0)
+  |> should.equal(Error(information_size.Negative))
+  information_size.from_gibibytes(-1.0)
+  |> should.equal(Error(information_size.Negative))
+  information_size.from_tebibytes(-1.0)
+  |> should.equal(Error(information_size.Negative))
+}
+
+pub fn information_size_overflow_test() {
+  let maximum = 1.7976931348623157e308
+  information_size.from_kibibytes(maximum)
+  |> should.equal(Error(information_size.NonFinite))
+  information_size.from_mebibytes(maximum)
+  |> should.equal(Error(information_size.NonFinite))
+  information_size.from_gibibytes(maximum)
+  |> should.equal(Error(information_size.NonFinite))
+  information_size.from_tebibytes(maximum)
+  |> should.equal(Error(information_size.NonFinite))
+  information_size.from_kibibytes(-1.7976931348623157e308)
+  |> should.equal(Error(information_size.Negative))
+  let assert Ok(quantity) = information_size.from_bytes(maximum)
+  quantity |> information_size.to_bytes |> should.equal(maximum)
+}
+
+pub fn information_size_decoder_test() {
+  let assert Ok(quantity) =
+    decode.run(dynamic.float(512.0), information_size.decoder())
+  quantity |> information_size.value |> should.equal(512.0)
+  let assert Error(_) =
+    decode.run(dynamic.float(-1.0), information_size.decoder())
+  let assert Error(_) =
+    decode.run(dynamic.string("512"), information_size.decoder())
+  Nil
 }
 
 /// True when two floats agree within a tight relative tolerance.
@@ -918,4 +1001,42 @@ pub fn frequency_subtract_test() {
   |> frequency.hz_value
   |> close(3.0)
   |> should.be_true
+}
+
+// reason: this family accepts checked source values, including fractional kg/m.
+pub fn linear_mass_density_value_test() {
+  let assert Ok(zero) = linear_mass_density.kg_per_meter(0.0)
+  linear_mass_density.value(zero) |> should.equal(0.0)
+  let assert Ok(quantity) = linear_mass_density.kg_per_meter(18.375)
+  linear_mass_density.value(quantity) |> should.equal(18.375)
+  let decoder = linear_mass_density.decoder()
+  decode.run(dynamic.int(0), decoder) |> should.equal(Ok(zero))
+  let assert Ok(whole) = linear_mass_density.kg_per_meter(18.0)
+  decode.run(dynamic.int(18), decoder) |> should.equal(Ok(whole))
+  decode.run(dynamic.float(0.0), decoder) |> should.equal(Ok(zero))
+  decode.run(dynamic.float(18.375), decoder) |> should.equal(Ok(quantity))
+}
+
+// reason: neither a negative value nor a numeric string is a valid wire quantity.
+pub fn linear_mass_density_refusal_test() {
+  linear_mass_density.kg_per_meter(-1.0)
+  |> should.equal(Error(linear_mass_density.Negative))
+  let decoder = linear_mass_density.decoder()
+  let assert Error(_) = decode.run(dynamic.int(-1), decoder)
+  let assert Error(_) = decode.run(dynamic.float(-1.0), decoder)
+  let assert Error(_) = decode.run(dynamic.string("18.375"), decoder)
+  Nil
+}
+
+// reason: BEAM arithmetic raises on overflow before the constructor can check it.
+@target(javascript)
+pub fn linear_mass_density_nonfinite_test() {
+  let infinity = 1.7976931348623157e308 *. 2.0
+  linear_mass_density.kg_per_meter(infinity)
+  |> should.equal(Error(linear_mass_density.NonFinite))
+  linear_mass_density.kg_per_meter(infinity -. infinity)
+  |> should.equal(Error(linear_mass_density.NonFinite))
+  let assert Error(_) =
+    decode.run(dynamic.float(infinity), linear_mass_density.decoder())
+  Nil
 }
