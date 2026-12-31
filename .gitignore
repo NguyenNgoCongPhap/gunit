@@ -25,7 +25,17 @@ Thumbs.db
 *.pem
 *.key
 
-# Tool-local state; the owner-approved AGENTS.md is versioned.
+# Local maintenance records and checks
+/AGENTS.md
+/docs/*
+!/docs/features/
+/_keep/
+/scripts/check.py
+/scripts/check_library_rules.py
+/scripts/process_tools.py
+/tests/test_gate_controls.py
+
+# Tool-local state
 CLAUDE.md
 .claude/
 .codex/
